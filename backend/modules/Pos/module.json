@@ -1,0 +1,7 @@
+{
+    "name": "Pos",
+    "alias": "Pos",
+    "description": "Pos Module",
+    "namespace": "Modules\\Pos\\",
+    "provider": "Modules\\Pos\\Providers\\PosServiceProvider"
+}

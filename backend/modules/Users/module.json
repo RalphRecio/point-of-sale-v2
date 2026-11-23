@@ -1,0 +1,7 @@
+{
+    "name": "Users",
+    "alias": "users",
+    "description": "User Module",
+    "namespace": "Modules\\User\\",
+    "provider": "Modules\\User\\Providers\\UserServiceProvider"
+}

@@ -1,0 +1,7 @@
+{
+    "name": "Classification",
+    "alias": "Classification",
+    "description": "Classification Module",
+    "namespace": "Modules\\Classification\\",
+    "provider": "Modules\\Classification\\Providers\\ClassificationServiceProvider"
+}

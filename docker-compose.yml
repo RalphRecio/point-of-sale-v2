@@ -1,0 +1,38 @@
+services:
+  backend:
+    build: ./backend
+    container_name: baby_angelic_v2_backend
+    ports:
+      - "8806:80"
+    volumes:
+      - ./backend:/var/www/html
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.0
+    # the shop server keeps times in Philippine time
+    command: --default-time-zone=+08:00
+    container_name: baby_angelic_v2_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: baby_angelic_db
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-uroot", "-psecret"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  mysql_data:
+
+# Docker's default address pools are full on this machine, so the network gets its own range.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.213.7.0/24

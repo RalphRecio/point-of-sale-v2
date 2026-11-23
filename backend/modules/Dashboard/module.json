@@ -1,0 +1,7 @@
+{
+    "name": "Dashboard",
+    "alias": "dashboard",
+    "description": "Dashboard Module",
+    "namespace": "Modules\\Dashboard\\",
+    "provider": "Modules\\Dashboard\\Providers\\DashboardServiceProvider"
+}

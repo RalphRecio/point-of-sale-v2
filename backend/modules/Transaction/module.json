@@ -1,0 +1,7 @@
+{
+    "name": "Transaction",
+    "alias": "transaction",
+    "description": "Transaction Module",
+    "namespace": "Modules\\Transaction\\",
+    "provider": "Modules\\Transaction\\Providers\\TransactionServiceProvider"
+}
