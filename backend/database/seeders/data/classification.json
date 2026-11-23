@@ -1,0 +1,20 @@
+[
+    {
+        "id": 1,
+        "description": "Milk",
+        "code": "",
+        "color": "#0000FF"
+    },
+    {
+        "id": 2,
+        "description": "Adult Medicine",
+        "code": "",
+        "color": "#8B4513"
+    },
+    {
+        "id": 3,
+        "description": "Kids Medicine",
+        "code": "CLOT",
+        "color": "#FF69B4"
+    }
+]

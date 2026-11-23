@@ -8,7 +8,7 @@ Redevelopment of the POS as a tablet app with a Laravel API.
 ## Run it
 
 ```bash
-docker compose up -d                       # backend on http://localhost:8806, MySQL on port 3308
+docker compose up -d                       # app on http://localhost:8807, backend on :8806, MySQL on :3308
 docker compose exec backend php artisan test
 
 cd frontend

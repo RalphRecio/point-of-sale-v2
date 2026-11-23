@@ -10,6 +10,14 @@ services:
       mysql:
         condition: service_healthy
 
+  frontend:
+    build: ./frontend
+    container_name: baby_angelic_v2_frontend
+    ports:
+      - "8807:80"
+    depends_on:
+      - backend
+
   mysql:
     image: mysql:8.0
     # the shop server keeps times in Philippine time
