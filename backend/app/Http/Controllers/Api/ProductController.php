@@ -6,6 +6,7 @@ use App\Exports\ProductExport;
 use App\Http\Controllers\Controller;
 use App\Models\InventoryLog;
 use App\Models\Product;
+use App\Support\Audit;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -96,6 +97,7 @@ class ProductController extends Controller
         $data = $this->validated($request, ['stock_quantity' => 'required|integer|min:0']);
 
         $product = Product::create($data + ['actual_quantity' => $data['stock_quantity']]);
+        Audit::record('product.created', "Added product {$product->name} with {$product->actual_quantity} in stock.", $product, Audit::snapshot($product));
 
         return response()->json(['data' => $product, 'message' => 'Product Added Successfully!'], 201);
     }
@@ -103,7 +105,12 @@ class ProductController extends Controller
     public function update(Request $request, Product $product)
     {
         // Stock is changed only through the stock endpoint, so every change is logged.
+        $before = $product->getOriginal();
         $product->update($this->validated($request));
+
+        if ($changes = Audit::diff($product, $before)) {
+            Audit::record('product.updated', "Edited product {$product->name}.", $product, $changes);
+        }
 
         return response()->json(['data' => $product, 'message' => 'Product Updated Successfully!']);
     }
@@ -115,6 +122,8 @@ class ProductController extends Controller
         } catch (QueryException $e) {
             return response()->json(['message' => 'Cannot delete: it has sales history.'], 409);
         }
+
+        Audit::record('product.deleted', "Deleted product {$product->name}.", $product, Audit::snapshot($product));
 
         return response()->json(['message' => 'Product deleted successfully!']);
     }
@@ -128,6 +137,7 @@ class ProductController extends Controller
 
         $product = DB::transaction(function () use ($product, $data) {
             $product = Product::lockForUpdate()->findOrFail($product->id);
+            $before = $product->actual_quantity;
 
             if ($data['change_type'] === 'return' && $data['quantity'] > $product->actual_quantity) {
                 throw ValidationException::withMessages([
@@ -145,6 +155,10 @@ class ProductController extends Controller
                 'quantity_changed' => $data['quantity'],
                 'changed_at' => now(),
             ]);
+
+            $verb = $data['change_type'] === 'return' ? 'Returned' : 'Restocked';
+            Audit::record("stock.{$data['change_type']}", "{$verb} {$data['quantity']} of {$product->name}: stock {$before} to {$product->actual_quantity}.",
+                $product, ['actual_quantity' => [$before, $product->actual_quantity]]);
 
             return $product;
         });

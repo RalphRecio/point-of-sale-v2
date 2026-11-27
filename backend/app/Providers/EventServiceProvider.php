@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Support\Audit;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
@@ -25,7 +30,16 @@ class EventServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Logins on the old web pages. The app's API logins are recorded in its AuthController.
+        Event::listen(Login::class, fn (Login $e) => $e->user instanceof User
+            && Audit::record('login', "{$e->user->name} logged in (web).", $e->user, null, $e->user));
+        Event::listen(Logout::class, fn (Logout $e) => $e->user instanceof User
+            && Audit::record('logout', "{$e->user->name} logged out (web).", $e->user, null, $e->user));
+        Event::listen(Failed::class, function (Failed $e) {
+            $user = $e->user instanceof User ? $e->user : null;
+            $email = (string) ($e->credentials['email'] ?? '');
+            Audit::record('login.failed', "Failed web login for {$email}.", $user, ['email' => $email], $user);
+        });
     }
 
     /**

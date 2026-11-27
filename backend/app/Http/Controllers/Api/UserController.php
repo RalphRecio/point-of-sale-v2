@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Audit;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -24,10 +25,10 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $data = $this->validated($request, null, ['password' => 'required|string|min:6']);
-        return response()->json([
-            'data' => User::create($data)->only(self::FIELDS),
-            'message' => 'User added successfully!',
-        ], 201);
+        $user = User::create($data);
+        Audit::record('user.created', "Added user {$user->name} ({$user->role}).", $user, Audit::snapshot($user));
+
+        return response()->json(['data' => $user->only(self::FIELDS), 'message' => 'User added successfully!'], 201);
     }
 
     public function update(Request $request, User $user)
@@ -39,7 +40,12 @@ class UserController extends Controller
             unset($data['password']);
         }
 
+        $before = $user->getOriginal();
         $user->update($data);
+
+        if ($changes = Audit::diff($user, $before)) {
+            Audit::record('user.updated', "Edited user {$user->name}.", $user, $changes);
+        }
 
         return response()->json(['data' => $user->only(self::FIELDS), 'message' => 'User updated successfully!']);
     }
@@ -55,6 +61,8 @@ class UserController extends Controller
         } catch (QueryException $e) {
             return response()->json(['message' => 'Cannot delete: it has sales history.'], 409);
         }
+
+        Audit::record('user.deleted', "Deleted user {$user->name}.", $user, Audit::snapshot($user));
 
         return response()->json(['message' => 'User deleted successfully!']);
     }

@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Sales;
 use App\Models\User;
+use App\Support\Audit;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -87,6 +88,10 @@ final class SyncOfflineSale
                 'payment_method' => $data['payment_method'],
                 'payment_date' => $data['sold_at'],
             ]);
+
+            Audit::record('sale.synced', "Offline sale {$sale->invoice_number} from {$device->name}, sold {$data['sold_at']}: total {$total}."
+                . ($sale->review_note ? ' Needs review.' : ''), $sale,
+                ['items' => $lines, 'review_note' => $sale->review_note], $cashier);
 
             return $sale;
         });

@@ -1,15 +1,21 @@
 import { Platform } from 'react-native';
 
+// Over https the page and the API share one address (nginx sends /api/ to the backend).
+const isSecureWeb = Platform.OS === 'web' && location.protocol === 'https:';
+
 // In the browser the page is opened from the server PC, so the API is on that same host, whatever its address is today.
 const DEFAULT_URL =
   Platform.OS === 'web'
-    ? `${location.protocol}//${location.hostname}:8806/api/v1`
+    ? isSecureWeb
+      ? `${location.origin}/api/v1`
+      : `${location.protocol}//${location.hostname}:8806/api/v1`
     : (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8806/api/v1');
 let baseUrl = DEFAULT_URL;
 
 /** The server address typed on the login screen; null goes back to the one built into the app. */
 export function setBaseUrl(value: string | null) {
-  baseUrl = value || DEFAULT_URL;
+  // A browser blocks http calls from an https page, so an old http address saved there is ignored.
+  baseUrl = value && !(isSecureWeb && value.startsWith('http:')) ? value : DEFAULT_URL;
 }
 
 export const getBaseUrl = () => baseUrl;

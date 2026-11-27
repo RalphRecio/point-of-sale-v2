@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\Datatables;
 use App\Models\User;
+use App\Support\Audit;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
 
@@ -44,7 +45,8 @@ class UserController extends Controller
         $user->role = $request->role;
         $user->password = hash::make($request->password) ;
         $user->save();
-        
+        Audit::record('user.created', "Added user {$user->name} ({$user->role}).", $user, Audit::snapshot($user));
+
         return response()->json(['success' => true, 'message' => 'User added successfully!']);
     }
 
@@ -61,6 +63,7 @@ class UserController extends Controller
         } catch (\Illuminate\Database\QueryException $e) {
             return response()->json(["success" => false, "message" => "Cannot delete: it has sales history."], 409);
         }
+        Audit::record('user.deleted', "Deleted user {$user->name}.", $user, Audit::snapshot($user));
         return response()->json(['success' => true, 'message' => 'Product deleted successfully!']);
     }
 
@@ -81,7 +84,11 @@ class UserController extends Controller
             unset($data['password']);
         }
 
+        $before = $user->getOriginal();
         $user->update($data);
+        if ($changes = Audit::diff($user, $before)) {
+            Audit::record('user.updated', "Edited user {$user->name}.", $user, $changes);
+        }
         return response()->json(['success' => true, 'message' => 'User updated successfully!']);
     }
 }

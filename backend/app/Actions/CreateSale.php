@@ -6,6 +6,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Sales;
 use App\Models\User;
+use App\Support\Audit;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -79,6 +80,9 @@ final class CreateSale
                 'payment_method' => $data['payment_method'],
                 'payment_date' => now(),
             ]);
+
+            Audit::record('sale.created', "Sale {$sale->invoice_number}: " . count($lines) . " item(s), total {$total} ({$sale->payment_method}).",
+                $sale, ['items' => $lines, 'discount' => $data['discount'] ?? 0, 'amount_paid' => $data['amount']], $cashier);
 
             return $sale;
         });

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +34,8 @@ class DeviceController extends Controller
             $device->update(['prefix' => 'T' . $device->id, 'name' => $data['name'] ?? 'Tablet T' . $device->id]);
         }
 
+        Audit::record('device.registered', "Registered tablet {$device->name} ({$device->prefix}).", $device);
+
         return response()->json(['data' => ['prefix' => $device->prefix, 'key' => $key, 'name' => $device->name]]);
     }
 
@@ -57,8 +60,11 @@ class DeviceController extends Controller
         $user = User::find($data['user_id']);
 
         if (!$user || !$user->pin_hash || !hash_equals($user->pin_hash, hash('sha256', $user->pin_salt . $data['pin']))) {
+            Audit::record('login.failed', 'Wrong PIN for ' . ($user?->name ?? "user #{$data['user_id']}") . '.', $user, null, $user);
             throw ValidationException::withMessages(['pin' => 'Wrong PIN.']);
         }
+
+        Audit::record('login', "{$user->name} logged in with PIN.", $user, null, $user);
 
         return response()->json([
             'token' => $user->createToken($request->attributes->get('device')->name)->plainTextToken,

@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\Datatables;
 use App\Models\Product;
+use App\Support\Audit;
 use App\Models\InventoryLog;
 use Carbon\Carbon;
 use App\Exports\ProductExport;
@@ -88,6 +89,7 @@ class InventoryController extends Controller
         $inventory->classification_id = $request->classification_id;
         $inventory->generic_name = $request->generic_name;
         $inventory->save();
+        Audit::record('product.created', "Added product {$inventory->name} with {$inventory->actual_quantity} in stock.", $inventory, Audit::snapshot($inventory));
         
         return response()->json(['success' => true, 'message' => 'Item added successfully!']);
     }
@@ -102,6 +104,7 @@ class InventoryController extends Controller
         $inventoryLog->save();
 
         $product = Product::find($request->product_id);
+        $before = $product->actual_quantity;
 
         if($request->change_type === 'return'){
             $product->actual_quantity -= $request->quantity_changed;
@@ -110,6 +113,11 @@ class InventoryController extends Controller
         }
         
         $product->update();
+
+        $verb = $request->change_type === 'return' ? 'Returned' : 'Restocked';
+        Audit::record('stock.' . ($request->change_type === 'return' ? 'return' : 'restock'),
+            "{$verb} {$request->quantity_changed} of {$product->name}: stock {$before} to {$product->actual_quantity}.",
+            $product, ['actual_quantity' => [$before, $product->actual_quantity]]);
 
         return response()->json(['success' => true, 'message' => 'Item added successfully!']);
     }
@@ -127,6 +135,7 @@ class InventoryController extends Controller
         } catch (\Illuminate\Database\QueryException $e) {
             return response()->json(["success" => false, "message" => "Cannot delete: it has sales history."], 409);
         }
+        Audit::record('product.deleted', "Deleted product {$product->name}.", $product, Audit::snapshot($product));
         return response()->json(['success' => true, 'message' => 'Product deleted successfully!']);
     }
 
@@ -139,7 +148,11 @@ class InventoryController extends Controller
             return response()->json(['success' => false, 'message' => 'Product not found!'], 404);
         }
 
+        $before = $product->getOriginal();
         $product->update($request->all());
+        if ($changes = Audit::diff($product, $before)) {
+            Audit::record('product.updated', "Edited product {$product->name}.", $product, $changes);
+        }
         return response()->json(['success' => true, 'message' => 'Product updated successfully!']);
     }
 

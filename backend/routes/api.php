@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DashboardController;
@@ -44,6 +45,7 @@ Route::prefix('v1')->name('api.')->group(function () {
             Route::apiResource('users', UserController::class)->except('show');
 
             Route::get('sales/export', [SaleController::class, 'export']);
+            Route::get('audit-logs', [AuditLogController::class, 'index']);
         });
     });
 });

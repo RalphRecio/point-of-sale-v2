@@ -11,7 +11,7 @@ import { useLayout } from './useLayout';
 
 type Item = { label: string; href: Href; adminOnly?: boolean };
 
-// Same menu and order as the web system.
+// Same menu and order as the web system, plus the Audit Trail (app only).
 const MENU: Item[] = [
   { label: 'POS', href: '/pos' },
   { label: 'Dashboard', href: '/dashboard', adminOnly: true },
@@ -19,6 +19,7 @@ const MENU: Item[] = [
   { label: 'Manage Users', href: '/user', adminOnly: true },
   { label: 'Manage Category', href: '/category', adminOnly: true },
   { label: 'Transaction', href: '/transaction' },
+  { label: 'Audit Trail', href: '/audit', adminOnly: true },
 ];
 
 export function TopBar() {

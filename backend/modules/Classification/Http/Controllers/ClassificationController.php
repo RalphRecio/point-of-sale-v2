@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\Datatables; 
 use App\Models\Classification;
+use App\Support\Audit;
 
 class ClassificationController extends Controller
 {
@@ -57,7 +58,8 @@ class ClassificationController extends Controller
             'color' => 'nullable|string|max:7',
         ]);
 
-        Classification::create($request->all());
+        $category = Classification::create($request->all());
+        Audit::record('category.created', "Added category {$category->description}.", $category, Audit::snapshot($category));
 
         return response()->json(['success' => true, 'message' => 'Category added successfully!']);
     }
@@ -89,7 +91,11 @@ class ClassificationController extends Controller
             return response()->json(['success' => false, 'message' => 'Category not found!'], 404);
         }
 
+        $before = $classification->getOriginal();
         $classification->update($request->all());
+        if ($changes = Audit::diff($classification, $before)) {
+            Audit::record('category.updated', "Edited category {$classification->description}.", $classification, $changes);
+        }
         return response()->json(['success' => true, 'message' => 'Category updated successfully!']);
     }
 
@@ -105,6 +111,7 @@ class ClassificationController extends Controller
         }
 
         $user->delete();
+        Audit::record('category.deleted', "Deleted category {$user->description}.", $user, Audit::snapshot($user));
         return response()->json(['success' => true, 'message' => 'Category deleted successfully!']);
     }
 }
